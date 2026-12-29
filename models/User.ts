@@ -1,4 +1,3 @@
-
 import mongoose, { Schema, Model, Document } from "mongoose";
 
 // User document interface
@@ -9,6 +8,8 @@ export interface IUser extends Document {
   role: "customer" | "admin";
   isActive: boolean;
   isEmailVerified: boolean;
+  refreshTokenHash?: string;
+  refreshTokenExpiresAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -50,7 +51,16 @@ const userSchema = new Schema<IUser>(
       type: Boolean,
       default: true,
     },
+    refreshTokenHash: {
+      type: String,
+      select: false,
+    },
 
+    refreshTokenExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    
     isEmailVerified: {
       type: Boolean,
       default: false,
@@ -59,7 +69,7 @@ const userSchema = new Schema<IUser>(
   {
     timestamps: true,
     versionKey: false,
-  }
+  },
 );
 
 // Email index
@@ -67,7 +77,6 @@ userSchema.index({ email: 1 }, { unique: true });
 
 // Reuse existing model during development
 const User: Model<IUser> =
-  mongoose.models.User ||
-  mongoose.model<IUser>("User", userSchema);
+  mongoose.models.User || mongoose.model<IUser>("User", userSchema);
 
 export default User;

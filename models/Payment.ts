@@ -1,11 +1,16 @@
 
-import mongoose, { Schema, Model, Document, Types } from "mongoose";
+import mongoose, {
+  Schema,
+  Model,
+  Document,
+  Types,
+} from "mongoose";
 
 /**
  * Payment Model
  *
  * Stores payment transaction details.
- * PayPal payment verification will be handled
+ * PayPal payment verification is handled
  * securely by backend services.
  */
 
@@ -70,7 +75,7 @@ const paymentSchema = new Schema<IPayment>(
     amount: {
       type: Number,
       required: true,
-      min: 0,
+      min: 0.01,
     },
 
     currency: {
@@ -158,6 +163,7 @@ paymentSchema.index({
   status: 1,
 });
 
+// Reuse existing model during Next.js hot reload.
 const Payment: Model<IPayment> =
   mongoose.models.Payment ||
   mongoose.model<IPayment>("Payment", paymentSchema);
