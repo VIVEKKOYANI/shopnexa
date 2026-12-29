@@ -1,8 +1,8 @@
-
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -15,21 +15,17 @@ import {
   Truck,
 } from "lucide-react";
 
-import {
-  DemoProduct,
-  formatPrice,
-} from "@/lib/demo-products";
+import { DemoProduct, formatPrice } from "@/lib/demo-products";
 
-export default function ProductDetails({
-  product,
-}: {
-  product: DemoProduct;
-}) {
+import { addToCart } from "@/lib/demo-cart";
+
+export default function ProductDetails({ product }: { product: DemoProduct }) {
+  const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
 
   const discount = Math.round(
-    ((product.oldPrice - product.price) / product.oldPrice) * 100
+    ((product.oldPrice - product.price) / product.oldPrice) * 100,
   );
 
   return (
@@ -45,9 +41,7 @@ export default function ProductDetails({
             className="detail-image"
             style={{ backgroundColor: product.color }}
           >
-            <span className="detail-sale-badge">
-              {discount}% OFF
-            </span>
+            <span className="detail-sale-badge">{discount}% OFF</span>
             <span>{product.emoji}</span>
           </div>
 
@@ -68,9 +62,7 @@ export default function ProductDetails({
               <span>{discount}% OFF</span>
             </div>
 
-            <p className="detail-description">
-              {product.description}
-            </p>
+            <p className="detail-description">{product.description}</p>
 
             <div className="stock-status">
               <Check size={17} />
@@ -95,7 +87,7 @@ export default function ProductDetails({
                 <button
                   onClick={() =>
                     setQuantity((current) =>
-                      Math.min(product.stock, current + 1)
+                      Math.min(product.stock, current + 1),
                     )
                   }
                   aria-label="Increase quantity"
@@ -108,11 +100,11 @@ export default function ProductDetails({
             <div className="detail-actions">
               <button
                 className="detail-add-button"
-                onClick={() =>
-                  setMessage(
-                    "Demo mode: Cart API હજી connect કરી નથી."
-                  )
-                }
+                onClick={() => {
+                  addToCart(product.id, quantity);
+                  setMessage("Product successfully added to cart!");
+                  router.refresh();
+                }}
               >
                 <ShoppingBag size={19} />
                 Add to Cart
@@ -129,9 +121,7 @@ export default function ProductDetails({
               </button>
             </div>
 
-            {message && (
-              <p className="demo-message">{message}</p>
-            )}
+            {message && <p className="demo-message">{message}</p>}
 
             <div className="detail-benefits">
               <div>

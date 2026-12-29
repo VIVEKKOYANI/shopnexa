@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Search,
   ShoppingBag,
@@ -12,8 +12,28 @@ import {
   Heart,
 } from "lucide-react";
 
+import { getCartCount } from "@/lib/demo-cart";
+
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    const updateCount = () => {
+      setCartCount(getCartCount());
+    };
+
+    updateCount();
+
+    window.addEventListener("shopnexa-cart-updated", updateCount);
+
+    return () => {
+      window.removeEventListener(
+        "shopnexa-cart-updated",
+        updateCount
+      );
+    };
+  }, []);
 
   return (
     <header className="navbar">
@@ -25,23 +45,28 @@ export default function Navbar() {
 
           <div className="search-box">
             <Search size={19} />
-            <input
-              type="text"
-              placeholder="Search products..."
-            />
-            <button>Search</button>
+            <input placeholder="Search products..." />
+            <Link href="/products" className="search-submit">
+              Search
+            </Link>
           </div>
 
           <div className="nav-actions">
             <Link href="/account" aria-label="Account">
               <UserRound />
             </Link>
+
             <Link href="/wishlist" aria-label="Wishlist">
               <Heart />
             </Link>
-            <Link href="/cart" aria-label="Cart" className="cart-link">
+
+            <Link
+              href="/cart"
+              aria-label="Cart"
+              className="cart-link"
+            >
               <ShoppingBag />
-              <span className="cart-count">0</span>
+              <span className="cart-count">{cartCount}</span>
             </Link>
           </div>
 
