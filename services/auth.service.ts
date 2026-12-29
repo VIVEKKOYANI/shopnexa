@@ -136,3 +136,43 @@ export async function logoutUser(userId: string) {
     }
   );
 }
+
+export async function rotateRefreshToken(oldToken: string) {
+  const oldTokenHash = hashToken(oldToken);
+
+  const newRefreshToken = createRefreshToken();
+  const newRefreshTokenHash = hashToken(newRefreshToken);
+
+  const expiresAt = new Date(
+    Date.now() +
+      REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000
+  );
+
+  // Atomic rotation: an old token can only be used once.
+  const user = await User.findOneAndUpdate(
+    {
+      refreshTokenHash: oldTokenHash,
+      refreshTokenExpiresAt: { $gt: new Date() },
+      isActive: true,
+    },
+    {
+      $set: {
+        refreshTokenHash: newRefreshTokenHash,
+        refreshTokenExpiresAt: expiresAt,
+      },
+    },
+    {
+      new: true,
+    }
+  );
+
+  if (!user) {
+    throw new AppError("Invalid or expired refresh token", 401);
+  }
+
+  return {
+    user: safeUser(user),
+    accessToken: createAccessToken(user),
+    refreshToken: newRefreshToken,
+  };
+}
