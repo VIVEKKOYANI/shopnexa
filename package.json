@@ -12,6 +12,7 @@
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^1.96.0",
     "mongoose": "^9.13.7",
     "next": "16.5.3",
     "react": "19.3.1",
