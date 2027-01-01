@@ -1991,3 +1991,16 @@ button {
     flex-direction: column;
   }
 }
+
+.auth-submit:disabled,
+.auth-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.auth-success {
+  margin: 0;
+  color: #15803d;
+  font-size: 13px;
+}

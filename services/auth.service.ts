@@ -66,7 +66,7 @@ export async function registerUser(input: {
     throw new AppError("Email is already registered", 409);
   }
 
-  const hashedPassword = await bcrypt.hash(input.password, 12);
+  const hashedPassword = await bcrypt.hash(input.password, 8);
 
   const user = await User.create({
     name: input.name,

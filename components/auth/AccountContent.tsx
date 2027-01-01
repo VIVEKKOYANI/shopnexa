@@ -1,54 +1,92 @@
 
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  getDemoUser,
-  logoutDemoUser,
-  type DemoUser,
-} from "@/lib/demo-auth";
-
-function subscribe(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("shopnexa-auth-updated", callback);
-
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("shopnexa-auth-updated", callback);
-  };
-}
-
-function getSnapshot(): DemoUser | null {
-  return getDemoUser();
-}
-
-function getServerSnapshot(): null {
-  return null;
-}
+  getCurrentUser,
+  logoutFromApi,
+  type AuthUser,
+} from "@/lib/auth-client";
 
 export default function AccountContent() {
   const router = useRouter();
 
-  const user = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot
-  );
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  function handleLogout() {
-    logoutDemoUser();
-    window.dispatchEvent(new Event("shopnexa-auth-updated"));
-    router.push("/login");
+  useEffect(() => {
+    let active = true;
+
+    async function loadUser() {
+      try {
+        const currentUser = await getCurrentUser();
+
+        if (active) {
+          setUser(currentUser);
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load account."
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadUser();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleLogout() {
+    try {
+      setLoggingOut(true);
+      await logoutFromApi();
+
+      router.replace("/login");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Logout failed. Please try again."
+      );
+      setLoggingOut(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="account-loading">
+        Loading your account...
+      </div>
+    );
   }
 
   if (!user) {
     return (
       <section className="account-section">
         <div className="account-card">
-          <h1>You are not signed in</h1>
-          <p>Sign in or create an account to continue.</p>
+          <h1>Please sign in</h1>
+          <p>Your account information is not available.</p>
+
+          {error && (
+            <p className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
 
           <div className="account-actions">
             <Link href="/login" className="auth-submit">
@@ -82,7 +120,18 @@ export default function AccountContent() {
             <span>Email address</span>
             <strong>{user.email}</strong>
           </div>
+
+          <div>
+            <span>Account role</span>
+            <strong>{user.role || "Customer"}</strong>
+          </div>
         </div>
+
+        {error && (
+          <p className="auth-error" role="alert">
+            {error}
+          </p>
+        )}
 
         <div className="account-actions">
           <Link href="/products" className="auth-submit">
@@ -92,14 +141,11 @@ export default function AccountContent() {
           <button
             onClick={handleLogout}
             className="auth-secondary"
+            disabled={loggingOut}
           >
-            Sign out
+            {loggingOut ? "Signing out..." : "Sign out"}
           </button>
         </div>
-
-        <p className="auth-demo-note">
-          Demo account: details are stored locally in this browser.
-        </p>
       </div>
     </section>
   );

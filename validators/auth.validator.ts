@@ -13,7 +13,7 @@ export const registerSchema = z.object({
 
   password: z
     .string()
-    .min(12)
+    .min(8)
     .max(72),
 });
 

@@ -4,7 +4,10 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { loginDemoUser, registerDemoUser } from "@/lib/demo-auth";
+import {
+  loginWithApi,
+  registerWithApi,
+} from "@/lib/auth-client";
 
 type AuthFormProps = {
   mode: "login" | "register";
@@ -19,8 +22,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -45,18 +49,35 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
 
     try {
+      setLoading(true);
+
       if (isRegister) {
-        registerDemoUser({
+        await registerWithApi({
           name: name.trim(),
           email: email.trim().toLowerCase(),
+          password,
         });
-      } else {
-        loginDemoUser(email.trim().toLowerCase());
+
+        setError("");
+        router.push("/login?registered=true");
+        return;
       }
 
+      await loginWithApi({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
       router.push("/account");
-    } catch {
-      setError("Something went wrong. Please try again.");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -65,7 +86,11 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <div className="auth-card">
         <div className="auth-heading">
           <span className="auth-eyebrow">WELCOME TO SHOPNEXA</span>
-          <h1>{isRegister ? "Create your account" : "Welcome back"}</h1>
+
+          <h1>
+            {isRegister ? "Create your account" : "Welcome back"}
+          </h1>
+
           <p>
             {isRegister
               ? "Create an account to enjoy a better shopping experience."
@@ -83,6 +108,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
                 placeholder="Enter your full name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
+                minLength={2}
+                maxLength={100}
+                autoComplete="name"
                 required
               />
             </div>
@@ -96,6 +124,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               placeholder="you@example.com"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
               required
             />
           </div>
@@ -109,6 +138,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               minLength={8}
+              autoComplete={isRegister ? "new-password" : "current-password"}
               required
             />
           </div>
@@ -122,15 +152,28 @@ export default function AuthForm({ mode }: AuthFormProps) {
                 placeholder="Re-enter your password"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
+                autoComplete="new-password"
                 required
               />
             </div>
           )}
 
-          {error && <p className="auth-error">{error}</p>}
+          {error && (
+            <p className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
 
-          <button type="submit" className="auth-submit">
-            {isRegister ? "Create account" : "Sign in"}
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
+            {loading
+              ? "Please wait..."
+              : isRegister
+                ? "Create account"
+                : "Sign in"}
           </button>
         </form>
 
@@ -141,14 +184,17 @@ export default function AuthForm({ mode }: AuthFormProps) {
             </>
           ) : (
             <>
-              Don&apos;t have an account? <Link href="/register">Create account</Link>
+              Don&apos;t have an account?{" "}
+              <Link href="/register">Create account</Link>
             </>
           )}
         </div>
 
-        <p className="auth-demo-note">
-          Demo only: authentication is not connected to a backend yet.
-        </p>
+        {!isRegister && (
+          <p className="auth-demo-note">
+            Your account is protected by ShopNexa authentication.
+          </p>
+        )}
       </div>
     </section>
   );
